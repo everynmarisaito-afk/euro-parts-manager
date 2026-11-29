@@ -123,6 +123,12 @@ export default async function ShippingPage({ searchParams }) {
       {typeof sp?.shipped === "string" && (
         <div className="alert-success">注文 #{sp.shipped} を発送済みにしました</div>
       )}
+      {typeof sp?.astinfo === "string" && (
+        <div className="alert-error" style={{ background: "#fffbeb", color: "#92400e", borderColor: "#fde68a" }}>
+          発送済みにしましたが、AST には登録できませんでした（{sp.astinfo}）。
+          お客様には管理アプリから追跡番号のお知らせを送っています。
+        </div>
+      )}
       {typeof sp?.error === "string" && <div className="alert-error">{sp.error}</div>}
       {error && <div className="alert-error">{error}</div>}
 
@@ -195,7 +201,7 @@ export default async function ShippingPage({ searchParams }) {
                 />
                 <label className="ship-notify">
                   <input type="checkbox" name="notify" defaultChecked />
-                  お客様にメールで知らせる
+                  お客様にメールで知らせる（AST未使用時）
                 </label>
                 <button type="submit" className="btn btn-primary">
                   発送済みにする

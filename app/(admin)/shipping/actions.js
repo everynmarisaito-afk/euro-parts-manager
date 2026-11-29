@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { requireStaff, staffLabel } from "../../../lib/staff";
 import { getOrder, updateOrder, addOrderNote } from "../../../lib/woocommerce";
 import { CARRIERS, META_KEYS, trackingUrl } from "../../../lib/shipping";
+import { addAstTracking } from "../../../lib/ast";
 
 function safeReturn(raw) {
   const s = String(raw || "");
@@ -15,8 +16,11 @@ function safeReturn(raw) {
 function withParam(path, key, value) {
   const [base, qs = ""] = path.split("?");
   const p = new URLSearchParams(qs);
-  p.delete("shipped");
-  p.delete("error");
+  if (key !== "astinfo") {
+    p.delete("shipped");
+    p.delete("error");
+    p.delete("astinfo");
+  }
   p.set(key, value);
   return `${base}?${p.toString()}`;
 }
@@ -43,33 +47,43 @@ export async function markShippedAction(formData) {
 
   let orderNumber = orderId;
   let errorMessage = "";
+  let viaAst = false;
+  let astNote = "";
   try {
     const order = await getOrder(orderId);
     orderNumber = order.number;
+    const label = CARRIERS[carrier].label;
+    const url = trackingUrl(carrier, number);
 
-    const shippedAt = new Date().toISOString();
+    // 1) まず AST に登録する（成功すれば AST が「Shipped」にして追跡メールを送る）
+    try {
+      const ast = await addAstTracking(orderId, { carrier, number });
+      viaAst = ast.ok;
+      astNote = ast.ok ? `AST に登録（${ast.provider}）` : `AST 未使用：${ast.reason}`;
+    } catch (err) {
+      astNote = `AST 登録エラー：${err.message}`;
+    }
+
+    // 2) 管理アプリ用の発送記録（AST を使わなかったときはここで完了にする）
     await updateOrder(orderId, {
-      status: "completed",
+      ...(viaAst ? {} : { status: "completed" }),
       meta_data: [
         { key: META_KEYS.carrier, value: carrier },
         { key: META_KEYS.number, value: number },
-        { key: META_KEYS.shippedAt, value: shippedAt },
+        { key: META_KEYS.shippedAt, value: new Date().toISOString() },
         { key: META_KEYS.shippedBy, value: staffLabel(user) },
       ],
     });
 
-    const label = CARRIERS[carrier].label;
-    const url = trackingUrl(carrier, number);
-
     // スタッフ用の記録
     await addOrderNote(
       orderId,
-      `[管理アプリ] ${staffLabel(user)} が発送済みに変更\n${label} 追跡番号: ${number}`,
+      `[管理アプリ] ${staffLabel(user)} が発送済みに変更\n${label} 追跡番号: ${number}\n${astNote}`,
       false
     );
 
-    // お客様へのお知らせ（WooCommerce からメールが届く）
-    if (notify) {
+    // 3) AST を使えなかったときだけ、追跡番号のお知らせメールを送る
+    if (!viaAst && notify) {
       const lines = [
         "ご注文の商品を発送いたしました。",
         `配送業者：${label}`,
@@ -83,5 +97,13 @@ export async function markShippedAction(formData) {
   }
 
   if (errorMessage) done(returnTo, "error", errorMessage);
+  if (!viaAst && astNote) {
+    // 発送はできたが AST は使えなかったことを伝える
+    revalidatePath("/shipping");
+    revalidatePath("/orders");
+    redirect(
+      withParam(withParam(returnTo, "shipped", String(orderNumber)), "astinfo", astNote)
+    );
+  }
   done(returnTo, "shipped", String(orderNumber));
 }
