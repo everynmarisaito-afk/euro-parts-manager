@@ -635,6 +635,28 @@ textarea.input {
   padding: 0;
 }
 
+.vm-rows {
+  list-style: none;
+  padding-left: 14px;
+  margin: 2px 0 6px;
+  font-size: 13px;
+  color: #4b5563;
+}
+.vm-rows li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 2px 0;
+}
+.vm-delete {
+  border: 0;
+  background: transparent;
+  color: #b91c1c;
+  font-size: 12px;
+  cursor: pointer;
+  padding: 0;
+}
+
 /* ===== 車両適合 ===== */
 .fit-row {
   display: flex;
