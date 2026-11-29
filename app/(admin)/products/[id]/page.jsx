@@ -1,5 +1,7 @@
 import Link from "next/link";
-import { getProduct, listVariations } from "../../../../lib/woocommerce";
+import { getProduct, listVariations, listShippingClasses } from "../../../../lib/woocommerce";
+import { getVehicleTree, getProductVehicleIds } from "../../../../lib/vehicles";
+import VehiclePicker from "../components/VehiclePicker";
 import {
   PRODUCT_STATUSES,
   productStatusInfo,
@@ -47,6 +49,9 @@ export default async function ProductDetailPage({ params, searchParams }) {
   let variations = [];
   let stock = {};
   let movements = [];
+  let shippingClasses = [];
+  let vehicleTree = null;
+  let vehicleIds = [];
   let error = "";
 
   try {
@@ -59,6 +64,11 @@ export default async function ProductDetailPage({ params, searchParams }) {
     variations = vars;
     stock = map;
     movements = moves;
+    [shippingClasses, vehicleTree, vehicleIds] = await Promise.all([
+      listShippingClasses().catch(() => []),
+      getVehicleTree().catch(() => null),
+      getProductVehicleIds(product.id).catch(() => []),
+    ]);
   } catch (err) {
     error = err.message;
   }
@@ -195,6 +205,17 @@ export default async function ProductDetailPage({ params, searchParams }) {
             )}
 
             <div className="form-field">
+              <label>送料区分（配送クラス）</label>
+              <select name="shipping_class" className="select" defaultValue={product.shipping_class || ""}>
+                <option value="">指定なし</option>
+                {shippingClasses.map((c) => (
+                  <option key={c.id} value={c.slug}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="form-field">
               <label>ECサイトでの表示</label>
               <select
                 name="site_status"
@@ -226,6 +247,12 @@ export default async function ProductDetailPage({ params, searchParams }) {
               </div>
             )}
           </div>
+          {vehicleTree && (
+            <div style={{ marginTop: 16 }}>
+              <h3 className="card-title">適合車種</h3>
+              <VehiclePicker tree={vehicleTree} selected={vehicleIds || []} />
+            </div>
+          )}
           <div style={{ marginTop: 16, textAlign: "right" }}>
             <button type="submit" className="btn btn-primary">
               保存

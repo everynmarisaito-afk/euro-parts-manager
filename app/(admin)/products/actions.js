@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { requireStaff, staffLabel } from "../../../lib/staff";
 import { updateProduct, updateVariation, createProduct, getProduct } from "../../../lib/woocommerce";
 import { parseOemInput, mergeOemAttribute, saveOemIndex } from "../../../lib/oem";
+import { setProductVehicleIds } from "../../../lib/vehicles";
 import { PRODUCT_STATUSES } from "../../../lib/format";
 import { setStock } from "../../../lib/stock";
 
@@ -129,6 +130,9 @@ export async function updateProductAction(productId, formData) {
     fields.regular_price = regular.value;
     fields.sale_price = sale.value;
   }
+  if (formData.has("shipping_class")) {
+    fields.shipping_class = shippingClassFrom(formData);
+  }
 
   // 純正品番（フォームに欄があるときだけ更新）
   const hasOem = formData.has("oem_numbers");
@@ -143,6 +147,9 @@ export async function updateProductAction(productId, formData) {
     await updateProduct(productId, fields);
     if (hasOem) {
       await saveOemIndex(productId, oemNumbers);
+    }
+    if (formData.has("has_vehicles")) {
+      await setProductVehicleIds(productId, vehicleIdsFrom(formData));
     }
     if (stock) {
       await setStock({ productId, quantity: stock.value, by: staffLabel(me) });
@@ -187,6 +194,15 @@ export async function updateVariationAction(productId, variationId, formData) {
   }
   revalidatePath(returnTo);
   finish(returnTo, errorMessage);
+}
+
+function vehicleIdsFrom(formData) {
+  return [...new Set(formData.getAll("vehicle_ids").map(Number).filter(Boolean))];
+}
+
+function shippingClassFrom(formData) {
+  // 空文字 = 配送クラスなし
+  return String(formData.get("shipping_class") ?? "").trim();
 }
 
 // 改行をHTMLの段落にする（WooCommerceの説明欄用）
@@ -260,8 +276,13 @@ export async function createProductAction(formData) {
       categories: categories.map((id) => ({ id })),
       images: images.map((src) => ({ src })),
       attributes: mergeOemAttribute([], oemNumbers),
+      ...(shippingClassFrom(formData) ? { shipping_class: shippingClassFrom(formData) } : {}),
     });
     await saveOemIndex(product.id, oemNumbers);
+    const vehicleIds = vehicleIdsFrom(formData);
+    if (vehicleIds.length) {
+      await setProductVehicleIds(product.id, vehicleIds);
+    }
     await setStock({
       productId: product.id,
       quantity: stock.value,

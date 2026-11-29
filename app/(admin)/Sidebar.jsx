@@ -9,6 +9,7 @@ const MENU = [
   { href: "/orders", label: "注文管理", icon: "📋" },
   { href: "/inventory", label: "在庫管理", icon: "📦" },
   { href: "/products", label: "商品管理", icon: "🧩" },
+  { href: "/vehicles", label: "適合車種", icon: "🚗" },
   { href: "/shipping", label: "発送管理", icon: "🚚" },
   { href: "/sales", label: "売上集計", icon: "📈" },
 ];

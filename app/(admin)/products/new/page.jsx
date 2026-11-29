@@ -1,5 +1,7 @@
 import Link from "next/link";
-import { listCategories } from "../../../../lib/woocommerce";
+import { listCategories, listShippingClasses } from "../../../../lib/woocommerce";
+import { getVehicleTree } from "../../../../lib/vehicles";
+import VehiclePicker from "../components/VehiclePicker";
 import { PRODUCT_STATUSES } from "../../../../lib/format";
 import { createProductAction } from "../actions";
 import ImageUploader from "./ImageUploader";
@@ -11,8 +13,14 @@ export default async function NewProductPage({ searchParams }) {
   const sp = await searchParams;
   let categories = [];
   let catError = "";
+  let shippingClasses = [];
+  let vehicleTree = null;
   try {
-    categories = await listCategories();
+    [categories, shippingClasses, vehicleTree] = await Promise.all([
+      listCategories(),
+      listShippingClasses().catch(() => []),
+      getVehicleTree().catch(() => null),
+    ]);
   } catch (err) {
     catError = err.message;
   }
@@ -98,6 +106,22 @@ export default async function NewProductPage({ searchParams }) {
               <div className="form-hint">ECサイトには表示されません</div>
             </div>
             <div className="form-field">
+              <label>送料区分（配送クラス）</label>
+              <select name="shipping_class" className="select" defaultValue="">
+                <option value="">指定なし</option>
+                {shippingClasses.map((c) => (
+                  <option key={c.id} value={c.slug}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+              <div className="form-hint">
+                {shippingClasses.length === 0
+                  ? "配送クラスがまだありません（WooCommerce の設定で作成します）"
+                  : "商品の大きさに合わせて選ぶと、送料が自動で決まります"}
+              </div>
+            </div>
+            <div className="form-field">
               <label>ECサイトでの表示</label>
               <select name="site_status" className="select" defaultValue="onbackorder">
                 <option value="onbackorder">取り寄せ（注文を受け付ける）</option>
@@ -121,6 +145,13 @@ export default async function NewProductPage({ searchParams }) {
             </div>
           )}
         </div>
+
+        {vehicleTree && (
+          <div className="card">
+            <h2 className="card-title">適合車種</h2>
+            <VehiclePicker tree={vehicleTree} selected={[]} />
+          </div>
+        )}
 
         <div className="card">
           <h2 className="card-title">画像</h2>
