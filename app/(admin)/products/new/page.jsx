@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { listCategories, listShippingClasses } from "../../../../lib/woocommerce";
-import { getVehicleTree } from "../../../../lib/vehicles";
-import VehiclePicker from "../components/VehiclePicker";
+import { getVehicleMaster } from "../../../../lib/fitment";
+import FitmentEditor from "../components/FitmentEditor";
 import { PRODUCT_STATUSES } from "../../../../lib/format";
 import { createProductAction } from "../actions";
 import ImageUploader from "./ImageUploader";
@@ -14,12 +14,12 @@ export default async function NewProductPage({ searchParams }) {
   let categories = [];
   let catError = "";
   let shippingClasses = [];
-  let vehicleTree = null;
+  let master = null;
   try {
-    [categories, shippingClasses, vehicleTree] = await Promise.all([
+    [categories, shippingClasses, master] = await Promise.all([
       listCategories(),
       listShippingClasses().catch(() => []),
-      getVehicleTree().catch(() => null),
+      getVehicleMaster().catch(() => null),
     ]);
   } catch (err) {
     catError = err.message;
@@ -73,13 +73,16 @@ export default async function NewProductPage({ searchParams }) {
             </div>
             <div className="form-field">
               <label>純正品番</label>
-              <textarea
-                name="oem_numbers"
-                className="input"
-                rows={2}
-                placeholder={"例：8W0 698 151 AB\n複数ある場合は改行かカンマで区切る"}
-              />
-              <div className="form-hint">ECサイトの「追加情報」に表示され、管理アプリで検索できます</div>
+              <input name="part_original" className="input" placeholder="例：11 42 7 953 129" autoComplete="off" />
+              <div className="form-hint">車両メーカーの純正部品番号（SKUとは別）。複数あればカンマ区切り</div>
+            </div>
+            <div className="form-field">
+              <label>OEM品番</label>
+              <input name="part_oem" className="input" placeholder="OEMメーカーの品番" autoComplete="off" />
+            </div>
+            <div className="form-field">
+              <label>OEMメーカー</label>
+              <input name="part_maker" className="input" placeholder="例：BOSCH / HELLA" />
             </div>
             <div className="form-field">
               <label>公開状態</label>
@@ -146,12 +149,16 @@ export default async function NewProductPage({ searchParams }) {
           )}
         </div>
 
-        {vehicleTree && (
-          <div className="card">
-            <h2 className="card-title">適合車種</h2>
-            <VehiclePicker tree={vehicleTree} selected={[]} />
-          </div>
-        )}
+        <div className="card">
+          <h2 className="card-title">車両適合情報</h2>
+          {master ? (
+            <FitmentEditor master={master} initial={[]} />
+          ) : (
+            <p className="form-hint">
+              車両マスタを読み取れないため、ここでは設定できません（WordPress の Euro Parts Tools を確認してください）。登録後に WordPress の商品編集画面で設定できます。
+            </p>
+          )}
+        </div>
 
         <div className="card">
           <h2 className="card-title">画像</h2>

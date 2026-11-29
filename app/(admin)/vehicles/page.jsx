@@ -1,102 +1,87 @@
-import { getVehicleTree } from "../../../lib/vehicles";
-import { addVehicleAction } from "./actions";
+import { getVehicleMaster } from "../../../lib/fitment";
 
 export const dynamic = "force-dynamic";
 
-const LEVELS = ["メーカー", "車種", "型式"];
-const EXAMPLES = ["例：Audi", "例：A4", "例：B9（8W）"];
-
-function AddForm({ parent, level }) {
-  return (
-    <form action={addVehicleAction} className="vh-add">
-      <input type="hidden" name="parent" value={parent} />
-      <input
-        name="name"
-        className="input"
-        required
-        placeholder={`${LEVELS[level]}を追加（${EXAMPLES[level]}）`}
-      />
-      <button type="submit" className="btn">
-        追加
-      </button>
-    </form>
-  );
-}
-
-function Branch({ nodes, level, openId }) {
-  return (
-    <ul className="vh-list">
-      {nodes.map((n) => (
-        <li key={n.id}>
-          {level < 2 ? (
-            <details open={openId === n.id || n.children?.some((c) => c.id === openId)}>
-              <summary>
-                <b>{n.name}</b>
-                <span className="vh-count">
-                  {n.children?.length || 0}
-                  {level === 0 ? "車種" : "型式"}・商品{n.count}件
-                </span>
-              </summary>
-              {n.children?.length > 0 && (
-                <Branch nodes={n.children} level={level + 1} openId={openId} />
-              )}
-              <AddForm parent={n.id} level={level + 1} />
-            </details>
-          ) : (
-            <span>
-              {n.name}
-              <span className="vh-count">商品{n.count}件</span>
-            </span>
-          )}
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-export default async function VehiclesPage({ searchParams }) {
-  const sp = await searchParams;
-  let tree = null;
+// 車両マスタ（WordPress「商品 → 車両マスタ」）の確認画面。編集は WordPress で行う。
+export default async function VehiclesPage() {
+  let master = null;
   let error = "";
   try {
-    tree = await getVehicleTree();
+    master = await getVehicleMaster();
   } catch (err) {
     error = err.message;
   }
-  const openId = Number(sp?.open) || 0;
+
+  // メーカー → 車種 → 型式 にまとめる
+  const tree = new Map();
+  for (const r of master || []) {
+    if (!tree.has(r.make)) tree.set(r.make, { label: r.make_label, models: new Map() });
+    const mk = tree.get(r.make);
+    if (!mk.models.has(r.model)) mk.models.set(r.model, { label: r.model_label, chassis: new Map() });
+    const md = mk.models.get(r.model);
+    if (!md.chassis.has(r.chassis)) md.chassis.set(r.chassis, { label: r.chassis_label, rows: [] });
+    md.chassis.get(r.chassis).rows.push(r);
+  }
 
   return (
     <>
       <div className="page-header">
         <div>
-          <h1 className="page-title">適合車種</h1>
+          <h1 className="page-title">車両マスタ</h1>
           <p className="page-sub">
-            メーカー → 車種 → 型式 の順に登録します。ECサイトの「車種から探す」に使われます。
+            WordPress の「商品 → 車両マスタ」の内容です（{master ? master.length : 0}件）。追加・修正は WordPress の CSV 登録で行います。
           </p>
         </div>
       </div>
 
-      {typeof sp?.added === "string" && <div className="alert-success">「{sp.added}」を追加しました</div>}
-      {typeof sp?.exists === "string" && <div className="alert-success">「{sp.exists}」はすでに登録されています</div>}
-      {typeof sp?.error === "string" && <div className="alert-error">{sp.error}</div>}
       {error && <div className="alert-error">{error}</div>}
-
-      {tree === null && !error && (
+      {master === null && !error && (
         <div className="alert-error">
-          WordPress にプラグイン「Euro Parts Tools」が入っていないため、適合車種を使えません。プラグインを有効化してください。
+          車両マスタを読み取れません。WordPress で「Euro Parts Tools（1.1.0以上）」と「Euro Parts Vehicle Fitment」が有効になっているか確認してください。
         </div>
       )}
 
-      {tree && (
+      {master && (
         <div className="card">
-          {tree.length > 0 ? (
-            <Branch nodes={tree} level={0} openId={openId} />
-          ) : (
-            <p className="form-hint">まだ登録がありません。まずメーカーを追加してください。</p>
-          )}
-          <div style={{ marginTop: 12 }}>
-            <AddForm parent={0} level={0} />
-          </div>
+          {tree.size === 0 && <p className="form-hint">車両マスタが未登録です。</p>}
+          <ul className="vh-list">
+            {[...tree.entries()].map(([mk, m]) => (
+              <li key={mk}>
+                <details>
+                  <summary>
+                    <b>{m.label}</b>
+                    <span className="vh-count">{m.models.size}車種</span>
+                  </summary>
+                  <ul className="vh-list">
+                    {[...m.models.entries()].map(([md, d]) => (
+                      <li key={md}>
+                        <details>
+                          <summary>
+                            {d.label}
+                            <span className="vh-count">{d.chassis.size}型式</span>
+                          </summary>
+                          <ul className="vh-list">
+                            {[...d.chassis.entries()].map(([ch, c]) => (
+                              <li key={ch}>
+                                {c.label}
+                                <span className="vh-count">
+                                  {Math.min(...c.rows.map((r) => r.from))}〜
+                                  {Math.max(...c.rows.map((r) => r.to))}年
+                                  {c.rows.some((r) => r.grade)
+                                    ? `・グレード ${[...new Set(c.rows.filter((r) => r.grade).map((r) => r.grade_label))].join("、")}`
+                                    : ""}
+                                </span>
+                              </li>
+                            ))}
+                          </ul>
+                        </details>
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              </li>
+            ))}
+          </ul>
         </div>
       )}
     </>

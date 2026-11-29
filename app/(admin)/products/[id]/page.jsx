@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { getProduct, listVariations, listShippingClasses } from "../../../../lib/woocommerce";
-import { getVehicleTree, getProductVehicleIds } from "../../../../lib/vehicles";
-import VehiclePicker from "../components/VehiclePicker";
+import { getVehicleMaster, fitmentsFromProduct } from "../../../../lib/fitment";
+import FitmentEditor from "../components/FitmentEditor";
 import {
   PRODUCT_STATUSES,
   productStatusInfo,
@@ -15,7 +15,7 @@ import {
   getMovements,
 } from "../../../../lib/stock";
 import { updateProductAction, updateVariationAction } from "../actions";
-import { oemFromProduct } from "../../../../lib/oem";
+import { getPartNumbers } from "../../../../lib/oem";
 
 export const dynamic = "force-dynamic";
 
@@ -50,8 +50,7 @@ export default async function ProductDetailPage({ params, searchParams }) {
   let stock = {};
   let movements = [];
   let shippingClasses = [];
-  let vehicleTree = null;
-  let vehicleIds = [];
+  let master = null;
   let error = "";
 
   try {
@@ -64,10 +63,9 @@ export default async function ProductDetailPage({ params, searchParams }) {
     variations = vars;
     stock = map;
     movements = moves;
-    [shippingClasses, vehicleTree, vehicleIds] = await Promise.all([
+    [shippingClasses, master] = await Promise.all([
       listShippingClasses().catch(() => []),
-      getVehicleTree().catch(() => null),
-      getProductVehicleIds(product.id).catch(() => []),
+      getVehicleMaster().catch(() => null),
     ]);
   } catch (err) {
     error = err.message;
@@ -87,6 +85,8 @@ export default async function ProductDetailPage({ params, searchParams }) {
   }
 
   const ps = productStatusInfo(product.status);
+  const parts = getPartNumbers(product);
+  const fitments = fitmentsFromProduct(product);
   const isVariable = product.type === "variable";
   const updateAction = updateProductAction.bind(null, product.id);
   const img = product.images?.[0]?.src;
@@ -160,14 +160,16 @@ export default async function ProductDetailPage({ params, searchParams }) {
             </div>
             <div className="form-field">
               <label>純正品番</label>
-              <textarea
-                name="oem_numbers"
-                className="input"
-                rows={2}
-                defaultValue={oemFromProduct(product).join("\n")}
-                placeholder={"複数ある場合は改行かカンマで区切る"}
-              />
-              <div className="form-hint">ECサイトの「追加情報」に表示されます</div>
+              <input name="part_original" className="input" defaultValue={parts.original} autoComplete="off" />
+              <div className="form-hint">複数あればカンマ区切り</div>
+            </div>
+            <div className="form-field">
+              <label>OEM品番</label>
+              <input name="part_oem" className="input" defaultValue={parts.oem} autoComplete="off" />
+            </div>
+            <div className="form-field">
+              <label>OEMメーカー</label>
+              <input name="part_maker" className="input" defaultValue={parts.maker} />
             </div>
             <div className="form-field">
               <label>公開状態</label>
@@ -247,12 +249,16 @@ export default async function ProductDetailPage({ params, searchParams }) {
               </div>
             )}
           </div>
-          {vehicleTree && (
-            <div style={{ marginTop: 16 }}>
-              <h3 className="card-title">適合車種</h3>
-              <VehiclePicker tree={vehicleTree} selected={vehicleIds || []} />
-            </div>
-          )}
+          <div style={{ marginTop: 16 }}>
+            <h3 className="card-title">車両適合情報（{fitments.length}件）</h3>
+            {master ? (
+              <FitmentEditor master={master} initial={fitments} />
+            ) : (
+              <p className="form-hint">
+                車両マスタを読み取れないため、ここでは変更できません（今の適合情報はそのまま残ります）。WordPress の Euro Parts Tools を確認してください。
+              </p>
+            )}
+          </div>
           <div style={{ marginTop: 16, textAlign: "right" }}>
             <button type="submit" className="btn btn-primary">
               保存

@@ -197,7 +197,7 @@ export default async function InventoryPage({ searchParams }) {
             type="search"
             name="q"
             defaultValue={search}
-            placeholder="商品名・SKU・純正品番で検索"
+            placeholder="商品名・SKU・純正/OEM品番で検索"
             style={{ width: 220 }}
           />
           <button type="submit" className="btn">

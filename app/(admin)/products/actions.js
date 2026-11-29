@@ -3,9 +3,9 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { requireStaff, staffLabel } from "../../../lib/staff";
-import { updateProduct, updateVariation, createProduct, getProduct } from "../../../lib/woocommerce";
-import { parseOemInput, mergeOemAttribute, saveOemIndex } from "../../../lib/oem";
-import { setProductVehicleIds } from "../../../lib/vehicles";
+import { updateProduct, updateVariation, createProduct } from "../../../lib/woocommerce";
+import { parseOemInput, partNumberMeta, saveOemIndex } from "../../../lib/oem";
+import { getVehicleMaster, validateFitments, FITMENT_META } from "../../../lib/fitment";
 import { PRODUCT_STATUSES } from "../../../lib/format";
 import { setStock } from "../../../lib/stock";
 
@@ -134,22 +134,24 @@ export async function updateProductAction(productId, formData) {
     fields.shipping_class = shippingClassFrom(formData);
   }
 
-  // 純正品番（フォームに欄があるときだけ更新）
-  const hasOem = formData.has("oem_numbers");
-  const oemNumbers = hasOem ? parseOemInput(formData.get("oem_numbers")) : [];
+  // 純正品番・OEM品番・OEMメーカー（フォームに欄があるときだけ更新）
+  const hasParts = formData.has("part_original");
+  const parts = hasParts ? partsFrom(formData) : null;
 
   let errorMessage = "";
   try {
-    if (hasOem) {
-      const current = await getProduct(productId);
-      fields.attributes = mergeOemAttribute(current.attributes, oemNumbers);
+    const meta = [];
+    if (hasParts) meta.push(...partNumberMeta(parts));
+    if (formData.has("has_fitments")) {
+      const fit = await fitmentsFrom(formData);
+      if (fit.error) throw new Error(fit.error);
+      meta.push({ key: FITMENT_META, value: fit.rows });
     }
+    if (meta.length) fields.meta_data = meta;
+
     await updateProduct(productId, fields);
-    if (hasOem) {
-      await saveOemIndex(productId, oemNumbers);
-    }
-    if (formData.has("has_vehicles")) {
-      await setProductVehicleIds(productId, vehicleIdsFrom(formData));
+    if (hasParts) {
+      await saveOemIndex(productId, parseOemInput(`${parts.original}\n${parts.oem}`));
     }
     if (stock) {
       await setStock({ productId, quantity: stock.value, by: staffLabel(me) });
@@ -196,8 +198,25 @@ export async function updateVariationAction(productId, variationId, formData) {
   finish(returnTo, errorMessage);
 }
 
-function vehicleIdsFrom(formData) {
-  return [...new Set(formData.getAll("vehicle_ids").map(Number).filter(Boolean))];
+function partsFrom(formData) {
+  return {
+    original: String(formData.get("part_original") || ""),
+    oem: String(formData.get("part_oem") || ""),
+    maker: String(formData.get("part_maker") || ""),
+  };
+}
+
+// 適合車両の行（JSON）をチェックする
+async function fitmentsFrom(formData) {
+  let rows = [];
+  try {
+    rows = JSON.parse(String(formData.get("fitments_json") || "[]"));
+  } catch {
+    return { error: "適合車両の内容を読み取れませんでした" };
+  }
+  const master = await getVehicleMaster();
+  if (!master) return { error: "車両マスタを読み取れませんでした（Euro Parts Tools を確認してください）" };
+  return validateFitments(rows, master);
 }
 
 function shippingClassFrom(formData) {
@@ -257,7 +276,16 @@ export async function createProductAction(formData) {
     back("セール価格は通常価格より安くしてください");
   }
   if (!stock.ok) back(stock.message);
-  const oemNumbers = parseOemInput(formData.get("oem_numbers"));
+  const parts = partsFrom(formData);
+  let fit = { rows: [] };
+  if (formData.has("has_fitments")) {
+    try {
+      fit = await fitmentsFrom(formData);
+    } catch (err) {
+      fit = { error: err.message };
+    }
+  }
+  if (fit.error) back(fit.error);
 
   let product = null;
   let errorMessage = "";
@@ -275,14 +303,13 @@ export async function createProductAction(formData) {
       description: textToHtml(formData.get("description")),
       categories: categories.map((id) => ({ id })),
       images: images.map((src) => ({ src })),
-      attributes: mergeOemAttribute([], oemNumbers),
+      meta_data: [
+        ...partNumberMeta(parts),
+        ...(fit.rows.length ? [{ key: FITMENT_META, value: fit.rows }] : []),
+      ],
       ...(shippingClassFrom(formData) ? { shipping_class: shippingClassFrom(formData) } : {}),
     });
-    await saveOemIndex(product.id, oemNumbers);
-    const vehicleIds = vehicleIdsFrom(formData);
-    if (vehicleIds.length) {
-      await setProductVehicleIds(product.id, vehicleIds);
-    }
+    await saveOemIndex(product.id, parseOemInput(`${parts.original}\n${parts.oem}`));
     await setStock({
       productId: product.id,
       quantity: stock.value,

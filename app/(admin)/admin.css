@@ -635,6 +635,42 @@ textarea.input {
   padding: 0;
 }
 
+/* ===== 車両適合 ===== */
+.fit-row {
+  display: flex;
+  gap: 10px;
+  align-items: flex-end;
+  padding: 10px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  margin-bottom: 8px;
+  background: #fafafa;
+}
+.fit-fields {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 8px;
+}
+.fit-fields label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: #4b5563;
+}
+.fit-fields .select,
+.fit-fields .input {
+  width: 100%;
+  padding: 7px 8px;
+  font-size: 13px;
+}
+.fit-remove {
+  color: #b91c1c;
+  padding: 7px 10px;
+  font-size: 12px;
+}
+
 /* ===== スマホ ===== */
 @media (max-width: 800px) {
   .admin-shell {

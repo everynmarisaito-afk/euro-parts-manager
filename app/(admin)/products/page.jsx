@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { listProducts, listProductsByIds } from "../../../lib/woocommerce";
-import { getOemMap, searchProductIdsByOem } from "../../../lib/oem";
+import { getPartNumbers, searchProductIdsByOem } from "../../../lib/oem";
 import {
   PRODUCT_STATUSES,
   productStatusInfo,
@@ -56,7 +56,6 @@ export default async function ProductsPage({ searchParams }) {
   let totalPages = 1;
   let error = "";
   let stock = {};
-  let oem = {};
   let oemHits = new Set();
 
   try {
@@ -86,10 +85,7 @@ export default async function ProductsPage({ searchParams }) {
       }
     }
 
-    [stock, oem] = await Promise.all([
-      getStockMap(products.map((p) => p.id)),
-      getOemMap(products.map((p) => p.id)),
-    ]);
+    stock = await getStockMap(products.map((p) => p.id));
   } catch (err) {
     error = err.message;
   }
@@ -112,7 +108,7 @@ export default async function ProductsPage({ searchParams }) {
             type="search"
             name="q"
             defaultValue={search}
-            placeholder="商品名・SKU・純正品番で検索"
+            placeholder="商品名・SKU・純正/OEM品番で検索"
             style={{ width: 220 }}
           />
           <button type="submit" className="btn">
@@ -171,17 +167,23 @@ export default async function ProductsPage({ searchParams }) {
                         {p.sku ? `SKU: ${p.sku}` : "SKUなし"}
                         {p.type === "variable" ? "・バリエーションあり" : ""}
                       </div>
-                      {oem[p.id]?.length > 0 && (
-                        <div
-                          style={{
-                            fontSize: 12,
-                            color: oemHits.has(p.id) ? "#1e40af" : "#6b7280",
-                            fontWeight: oemHits.has(p.id) ? 700 : 400,
-                          }}
-                        >
-                          純正品番: {oem[p.id].join("、")}
-                        </div>
-                      )}
+                      {(() => {
+                        const pn = getPartNumbers(p);
+                        if (!pn.original && !pn.oem) return null;
+                        return (
+                          <div
+                            style={{
+                              fontSize: 12,
+                              color: oemHits.has(p.id) ? "#1e40af" : "#6b7280",
+                              fontWeight: oemHits.has(p.id) ? 700 : 400,
+                            }}
+                          >
+                            {pn.original && `純正品番: ${pn.original}`}
+                            {pn.original && pn.oem && "・"}
+                            {pn.oem && `OEM品番: ${pn.oem}`}
+                          </div>
+                        );
+                      })()}
                     </td>
                     <td className="hide-sm" style={{ fontSize: 13 }}>
                       {(p.categories || []).map((c) => c.name).join("、") || "-"}
