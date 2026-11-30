@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { listProducts, listProductsByIds } from "../../../lib/woocommerce";
+import { listProducts, listProductsByIds, listShippingClasses } from "../../../lib/woocommerce";
+import { bulkShippingClassAction } from "./actions";
 import { getPartNumbers, searchProductIdsByOem } from "../../../lib/oem";
 import {
   PRODUCT_STATUSES,
@@ -57,6 +58,7 @@ export default async function ProductsPage({ searchParams }) {
   let error = "";
   let stock = {};
   let oemHits = new Set();
+  let shippingClasses = [];
 
   try {
     const res = await listProducts({
@@ -85,7 +87,10 @@ export default async function ProductsPage({ searchParams }) {
       }
     }
 
-    stock = await getStockMap(products.map((p) => p.id));
+    [stock, shippingClasses] = await Promise.all([
+      getStockMap(products.map((p) => p.id)),
+      listShippingClasses().catch(() => []),
+    ]);
   } catch (err) {
     error = err.message;
   }
@@ -130,13 +135,30 @@ export default async function ProductsPage({ searchParams }) {
         ))}
       </div>
 
+      {sp?.updated && <div className="alert-success">送料区分を設定しました</div>}
+      {typeof sp?.error === "string" && <div className="alert-error">{sp.error}</div>}
       {error && <div className="alert-error">{error}</div>}
 
       <div className="card" style={{ padding: 0 }}>
+        {shippingClasses.length > 0 && products.length > 0 && (
+          <form id="bulk-form" action={bulkShippingClassAction} className="bulk-bar">
+            <input type="hidden" name="returnTo" value={buildHref({ status, search, page })} />
+            <span>チェックした商品の送料区分を</span>
+            <select name="bulk_shipping_class" className="select" defaultValue="">
+              <option value="">選択</option>
+              {shippingClasses.map((c) => (
+                <option key={c.id} value={c.slug}>{c.name}</option>
+              ))}
+              <option value="__none__">区分なしにする</option>
+            </select>
+            <button type="submit" className="btn">まとめて設定</button>
+          </form>
+        )}
         <div className="table-wrap">
           <table className="table">
             <thead>
               <tr>
+                <th style={{ width: 28 }}></th>
                 <th className="hide-sm"></th>
                 <th>商品</th>
                 <th className="hide-sm">カテゴリー</th>
@@ -151,6 +173,9 @@ export default async function ProductsPage({ searchParams }) {
                 const img = p.images?.[0]?.src;
                 return (
                   <tr key={p.id}>
+                    <td>
+                      <input type="checkbox" name="ids" value={p.id} form="bulk-form" aria-label={`${p.name}を選択`} />
+                    </td>
                     <td className="hide-sm" style={{ width: 44 }}>
                       {img ? (
                         // eslint-disable-next-line @next/next/no-img-element
@@ -187,6 +212,9 @@ export default async function ProductsPage({ searchParams }) {
                     </td>
                     <td className="hide-sm" style={{ fontSize: 13 }}>
                       {(p.categories || []).map((c) => c.name).join("、") || "-"}
+                      <div style={{ fontSize: 11, color: "#6b7280", marginTop: 2 }}>
+                        送料：{shippingClasses.find((c) => c.slug === p.shipping_class)?.name || "区分なし"}
+                      </div>
                     </td>
                     <td className="num">{priceText(p)}</td>
                     <td style={{ whiteSpace: "nowrap", fontSize: 13 }}>
@@ -221,7 +249,7 @@ export default async function ProductsPage({ searchParams }) {
               })}
               {!error && products.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="placeholder">
+                  <td colSpan={7} className="placeholder">
                     該当する商品はありません
                   </td>
                 </tr>

@@ -693,6 +693,78 @@ textarea.input {
   font-size: 12px;
 }
 
+/* ===== 送料設定 ===== */
+.section-title {
+  font-size: 16px;
+  margin: 24px 0 10px;
+}
+.sc-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+}
+.sc-row .input {
+  flex: 1;
+  min-width: 180px;
+  max-width: 360px;
+}
+.zone-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.rate-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 10px 14px;
+}
+.rate-grid label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #4b5563;
+}
+.yen-input {
+  display: flex;
+  align-items: center;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  background: #fff;
+  padding-left: 10px;
+}
+.yen-input span {
+  color: #6b7280;
+  font-size: 14px;
+}
+.yen-input .input {
+  border: 0;
+  width: 100%;
+  background: transparent;
+}
+.pref-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+  gap: 4px 10px;
+  margin-top: 12px;
+  font-size: 13px;
+}
+.bulk-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  border-bottom: 1px solid #e5e7eb;
+  background: #f9fafb;
+  font-size: 13px;
+}
+
 /* ===== スマホ ===== */
 @media (max-width: 800px) {
   .admin-shell {

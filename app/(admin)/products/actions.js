@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { requireStaff, staffLabel } from "../../../lib/staff";
-import { updateProduct, updateVariation, createProduct } from "../../../lib/woocommerce";
+import { updateProduct, updateVariation, createProduct, batchUpdateProducts } from "../../../lib/woocommerce";
 import { parseOemInput, partNumberMeta, saveOemIndex } from "../../../lib/oem";
 import { getVehicleMaster, validateFitments, FITMENT_META } from "../../../lib/fitment";
 import { PRODUCT_STATUSES } from "../../../lib/format";
@@ -327,4 +327,26 @@ export async function createProductAction(formData) {
   revalidatePath("/products");
   revalidatePath("/inventory");
   redirect(`/products/${product.id}?created=1`);
+}
+
+// 商品一覧で選んだ商品に送料区分をまとめて設定する
+export async function bulkShippingClassAction(formData) {
+  await requireStaff();
+  const returnTo = safeReturn(formData.get("returnTo"), "/products");
+  const ids = [...new Set(formData.getAll("ids").map(Number).filter(Boolean))];
+  const cls = String(formData.get("bulk_shipping_class") ?? "");
+  if (!ids.length) finish(returnTo, "商品を選んでください");
+  if (cls === "__none__" || cls === "") {
+    if (cls === "") finish(returnTo, "送料区分を選んでください");
+  }
+  let errorMessage = "";
+  try {
+    const value = cls === "__none__" ? "" : cls;
+    for (let i = 0; i < ids.length; i += 100) {
+      await batchUpdateProducts(ids.slice(i, i + 100).map((id) => ({ id, shipping_class: value })));
+    }
+  } catch (err) {
+    errorMessage = err.message || "送料区分の設定に失敗しました";
+  }
+  finish(returnTo, errorMessage);
 }

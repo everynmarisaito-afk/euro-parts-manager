@@ -14,7 +14,10 @@ const MENU = [
   { href: "/sales", label: "売上集計", icon: "📈" },
 ];
 
-const ADMIN_MENU = [{ href: "/staff", label: "スタッフ管理", icon: "👥" }];
+const ADMIN_MENU = [
+  { href: "/shipping-settings", label: "送料設定", icon: "💴" },
+  { href: "/staff", label: "スタッフ管理", icon: "👥" },
+];
 
 export default function Sidebar({ name, loginId, email, isAdmin }) {
   const pathname = usePathname();
