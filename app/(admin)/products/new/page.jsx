@@ -2,6 +2,7 @@ import Link from "next/link";
 import { listCategories, listShippingClasses } from "../../../../lib/woocommerce";
 import { getVehicleMaster } from "../../../../lib/fitment";
 import FitmentEditor from "../components/FitmentEditor";
+import PackageFields from "../components/PackageFields";
 import { PRODUCT_STATUSES } from "../../../../lib/format";
 import { createProductAction } from "../actions";
 import ImageUploader from "./ImageUploader";
@@ -147,6 +148,11 @@ export default async function NewProductPage({ searchParams }) {
               ))}
             </div>
           )}
+        </div>
+
+        <div className="card">
+          <h2 className="card-title">荷物サイズ</h2>
+          <PackageFields />
         </div>
 
         <div className="card">

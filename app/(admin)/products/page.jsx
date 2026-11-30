@@ -6,6 +6,7 @@ import {
   PRODUCT_STATUSES,
   productStatusInfo,
   formatMoney,
+  parcelSize,
 } from "../../../lib/format";
 import { LOW_STOCK, stockKey, getStockMap } from "../../../lib/stock";
 
@@ -214,6 +215,11 @@ export default async function ProductsPage({ searchParams }) {
                       {(p.categories || []).map((c) => c.name).join("、") || "-"}
                       <div style={{ fontSize: 11, color: "#6b7280", marginTop: 2 }}>
                         送料：{shippingClasses.find((c) => c.slug === p.shipping_class)?.name || "区分なし"}
+                        {(() => {
+                          const sz = parcelSize(p.dimensions?.length, p.dimensions?.width, p.dimensions?.height);
+                          return sz ? `・${sz.label}` : "・サイズ未入力";
+                        })()}
+                        {p.weight ? `・${p.weight}kg` : ""}
                       </div>
                     </td>
                     <td className="num">{priceText(p)}</td>

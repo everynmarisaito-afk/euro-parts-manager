@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getProduct, listVariations, listShippingClasses } from "../../../../lib/woocommerce";
 import { getVehicleMaster, fitmentsFromProduct } from "../../../../lib/fitment";
 import FitmentEditor from "../components/FitmentEditor";
+import PackageFields from "../components/PackageFields";
 import {
   PRODUCT_STATUSES,
   productStatusInfo,
@@ -248,6 +249,17 @@ export default async function ProductDetailPage({ params, searchParams }) {
                 <div className="form-hint">注文が入ると自動で減ります（マイナス＝不足数）</div>
               </div>
             )}
+          </div>
+          <div style={{ marginTop: 16 }}>
+            <h3 className="card-title">荷物サイズ</h3>
+            <PackageFields
+              initial={{
+                length: product.dimensions?.length,
+                width: product.dimensions?.width,
+                height: product.dimensions?.height,
+                weight: product.weight,
+              }}
+            />
           </div>
           <div style={{ marginTop: 16 }}>
             <h3 className="card-title">車両適合情報（{fitments.length}件）</h3>

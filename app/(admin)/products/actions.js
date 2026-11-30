@@ -133,6 +133,11 @@ export async function updateProductAction(productId, formData) {
   if (formData.has("shipping_class")) {
     fields.shipping_class = shippingClassFrom(formData);
   }
+  if (formData.has("has_package")) {
+    const pkg = packageFrom(formData);
+    if (pkg.error) finish(returnTo, pkg.error);
+    Object.assign(fields, pkg.fields);
+  }
 
   // 純正品番・OEM品番・OEMメーカー（フォームに欄があるときだけ更新）
   const hasParts = formData.has("part_original");
@@ -196,6 +201,31 @@ export async function updateVariationAction(productId, variationId, formData) {
   }
   revalidatePath(returnTo);
   finish(returnTo, errorMessage);
+}
+
+// 荷物サイズ（空欄は空のまま保存）
+function packageFrom(formData) {
+  const num = (k, label) => {
+    const raw = String(formData.get(k) ?? "").trim().replace(/[,，]/g, "");
+    if (raw === "") return { ok: true, value: "" };
+    const n = Number(raw.normalize("NFKC"));
+    if (!Number.isFinite(n) || n < 0 || n > 10000) {
+      return { ok: false, message: `${label}は0以上の数字で入力してください` };
+    }
+    return { ok: true, value: String(n) };
+  };
+  const l = num("pkg_length", "縦");
+  const w = num("pkg_width", "横");
+  const h = num("pkg_height", "高さ");
+  const wt = num("pkg_weight", "重さ");
+  const bad = [l, w, h, wt].find((x) => !x.ok);
+  if (bad) return { error: bad.message };
+  return {
+    fields: {
+      weight: wt.value,
+      dimensions: { length: l.value, width: w.value, height: h.value },
+    },
+  };
 }
 
 function partsFrom(formData) {
@@ -286,6 +316,8 @@ export async function createProductAction(formData) {
     }
   }
   if (fit.error) back(fit.error);
+  const pkg = packageFrom(formData);
+  if (pkg.error) back(pkg.error);
 
   let product = null;
   let errorMessage = "";
@@ -308,6 +340,7 @@ export async function createProductAction(formData) {
         ...(fit.rows.length ? [{ key: FITMENT_META, value: fit.rows }] : []),
       ],
       ...(shippingClassFrom(formData) ? { shipping_class: shippingClassFrom(formData) } : {}),
+      ...pkg.fields,
     });
     await saveOemIndex(product.id, parseOemInput(`${parts.original}\n${parts.oem}`));
     await setStock({
