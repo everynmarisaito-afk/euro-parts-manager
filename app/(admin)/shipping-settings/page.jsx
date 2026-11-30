@@ -55,7 +55,7 @@ export default async function ShippingSettingsPage({ searchParams }) {
         <div>
           <h1 className="page-title">送料設定</h1>
           <p className="page-sub">
-            商品の大きさ（送料区分）ごとの送料を設定します。ECサイトのカート・購入画面にすぐ反映されます。
+            商品の大きさ（荷物サイズ）ごとの送料を設定します。ECサイトのカート・購入画面にすぐ反映されます。
           </p>
         </div>
       </div>
@@ -64,12 +64,12 @@ export default async function ShippingSettingsPage({ searchParams }) {
       {typeof sp?.error === "string" && <div className="alert-error">{sp.error}</div>}
       {error && <div className="alert-error">{error}</div>}
 
-      {/* ---------- 送料区分 ---------- */}
+      {/* ---------- 荷物サイズ ---------- */}
       <div className="card">
-        <h2 className="card-title">1. 送料区分（商品の大きさ）</h2>
+        <h2 className="card-title">1. 荷物サイズ（S・M・L など）</h2>
         {classes.length === 0 && (
           <p className="form-hint">
-            まだありません。まず「小物」「中型」「大型」などを追加してください。
+            まだありません。まず「S」「M」「L」などを追加してください。
           </p>
         )}
         {classes.map((c) => (
@@ -85,13 +85,13 @@ export default async function ShippingSettingsPage({ searchParams }) {
           </form>
         ))}
         <form action={addClassAction} className="sc-row" style={{ marginTop: 10 }}>
-          <input name="name" className="input" placeholder="例：大型（バンパー・マフラー）" required />
+          <input name="name" className="input" placeholder="例：L（バンパー・マフラーなど）" required />
           <button type="submit" className="btn btn-primary">
             ＋ 区分を追加
           </button>
         </form>
         <p className="form-hint">
-          商品への区分の設定は、「商品管理」の一覧でまとめて、または商品画面の「送料区分」で行います。
+          商品への区分の設定は、「商品管理」の一覧でまとめて、または商品画面の「荷物サイズ」で行います。
         </p>
       </div>
 

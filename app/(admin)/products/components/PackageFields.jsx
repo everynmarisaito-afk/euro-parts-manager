@@ -46,7 +46,7 @@ export default function PackageFields({ initial = {} }) {
           </span>
         )}
       </div>
-      <div className="form-hint">梱包したあとの箱のサイズを入れてください。送料区分を選ぶときの目安になります。</div>
+      <div className="form-hint">梱包したあとの箱のサイズを入れてください。荷物サイズを選ぶときの目安になります。</div>
     </div>
   );
 }

@@ -362,7 +362,7 @@ export async function createProductAction(formData) {
   redirect(`/products/${product.id}?created=1`);
 }
 
-// 商品一覧で選んだ商品に送料区分をまとめて設定する
+// 商品一覧で選んだ商品に荷物サイズをまとめて設定する
 export async function bulkShippingClassAction(formData) {
   await requireStaff();
   const returnTo = safeReturn(formData.get("returnTo"), "/products");
@@ -370,7 +370,7 @@ export async function bulkShippingClassAction(formData) {
   const cls = String(formData.get("bulk_shipping_class") ?? "");
   if (!ids.length) finish(returnTo, "商品を選んでください");
   if (cls === "__none__" || cls === "") {
-    if (cls === "") finish(returnTo, "送料区分を選んでください");
+    if (cls === "") finish(returnTo, "荷物サイズを選んでください");
   }
   let errorMessage = "";
   try {
@@ -379,7 +379,7 @@ export async function bulkShippingClassAction(formData) {
       await batchUpdateProducts(ids.slice(i, i + 100).map((id) => ({ id, shipping_class: value })));
     }
   } catch (err) {
-    errorMessage = err.message || "送料区分の設定に失敗しました";
+    errorMessage = err.message || "荷物サイズの設定に失敗しました";
   }
   finish(returnTo, errorMessage);
 }

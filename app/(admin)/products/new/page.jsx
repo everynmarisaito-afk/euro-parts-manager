@@ -110,7 +110,7 @@ export default async function NewProductPage({ searchParams }) {
               <div className="form-hint">ECサイトには表示されません</div>
             </div>
             <div className="form-field">
-              <label>送料区分（配送クラス）</label>
+              <label>荷物サイズ（S・M・L など）</label>
               <select name="shipping_class" className="select" defaultValue="">
                 <option value="">指定なし</option>
                 {shippingClasses.map((c) => (
@@ -151,7 +151,7 @@ export default async function NewProductPage({ searchParams }) {
         </div>
 
         <div className="card">
-          <h2 className="card-title">荷物サイズ</h2>
+          <h2 className="card-title">梱包の寸法・重さ（任意）</h2>
           <PackageFields />
         </div>
 

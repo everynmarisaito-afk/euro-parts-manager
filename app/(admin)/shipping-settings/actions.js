@@ -39,7 +39,7 @@ export async function addClassAction(formData) {
     err = e.message;
   }
   if (err) back({ error: err });
-  back({ ok: `送料区分「${name}」を追加しました` });
+  back({ ok: `荷物サイズ「${name}」を追加しました` });
 }
 
 export async function renameClassAction(formData) {
@@ -54,7 +54,7 @@ export async function renameClassAction(formData) {
     err = e.message;
   }
   if (err) back({ error: err });
-  back({ ok: "送料区分の名前を変更しました" });
+  back({ ok: "荷物サイズの名前を変更しました" });
 }
 
 export async function saveRatesAction(zoneId, formData) {

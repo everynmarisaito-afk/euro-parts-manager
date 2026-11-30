@@ -208,7 +208,7 @@ export default async function ProductDetailPage({ params, searchParams }) {
             )}
 
             <div className="form-field">
-              <label>送料区分（配送クラス）</label>
+              <label>荷物サイズ（S・M・L など）</label>
               <select name="shipping_class" className="select" defaultValue={product.shipping_class || ""}>
                 <option value="">指定なし</option>
                 {shippingClasses.map((c) => (
@@ -251,7 +251,7 @@ export default async function ProductDetailPage({ params, searchParams }) {
             )}
           </div>
           <div style={{ marginTop: 16 }}>
-            <h3 className="card-title">荷物サイズ</h3>
+            <h3 className="card-title">梱包の寸法・重さ（任意）</h3>
             <PackageFields
               initial={{
                 length: product.dimensions?.length,

@@ -136,7 +136,7 @@ export default async function ProductsPage({ searchParams }) {
         ))}
       </div>
 
-      {sp?.updated && <div className="alert-success">送料区分を設定しました</div>}
+      {sp?.updated && <div className="alert-success">荷物サイズを設定しました</div>}
       {typeof sp?.error === "string" && <div className="alert-error">{sp.error}</div>}
       {error && <div className="alert-error">{error}</div>}
 
@@ -144,7 +144,7 @@ export default async function ProductsPage({ searchParams }) {
         {shippingClasses.length > 0 && products.length > 0 && (
           <form id="bulk-form" action={bulkShippingClassAction} className="bulk-bar">
             <input type="hidden" name="returnTo" value={buildHref({ status, search, page })} />
-            <span>チェックした商品の送料区分を</span>
+            <span>チェックした商品の荷物サイズを</span>
             <select name="bulk_shipping_class" className="select" defaultValue="">
               <option value="">選択</option>
               {shippingClasses.map((c) => (
@@ -214,7 +214,7 @@ export default async function ProductsPage({ searchParams }) {
                     <td className="hide-sm" style={{ fontSize: 13 }}>
                       {(p.categories || []).map((c) => c.name).join("、") || "-"}
                       <div style={{ fontSize: 11, color: "#6b7280", marginTop: 2 }}>
-                        送料：{shippingClasses.find((c) => c.slug === p.shipping_class)?.name || "区分なし"}
+                        荷物サイズ：{shippingClasses.find((c) => c.slug === p.shipping_class)?.name || "未設定"}
                         {(() => {
                           const sz = parcelSize(p.dimensions?.length, p.dimensions?.width, p.dimensions?.height);
                           return sz ? `・${sz.label}` : "・サイズ未入力";
