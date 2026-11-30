@@ -133,6 +133,13 @@ export async function updateProductAction(productId, formData) {
   if (formData.has("shipping_class")) {
     fields.shipping_class = shippingClassFrom(formData);
   }
+  // 商品説明（mode=text は改行テキスト、mode=html はHTMLのまま）
+  for (const key of ["short_description", "description"]) {
+    if (formData.has(key)) {
+      const raw = String(formData.get(key) || "");
+      fields[key] = formData.get(`${key}_mode`) === "html" ? raw : textToHtml(raw);
+    }
+  }
   if (formData.has("has_package")) {
     const pkg = packageFrom(formData);
     if (pkg.error) finish(returnTo, pkg.error);

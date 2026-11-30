@@ -8,6 +8,7 @@ import {
   productStatusInfo,
   variationLabel,
   formatDateTime,
+  simpleHtmlToText,
 } from "../../../../lib/format";
 import {
   LOW_STOCK,
@@ -87,6 +88,10 @@ export default async function ProductDetailPage({ params, searchParams }) {
 
   const ps = productStatusInfo(product.status);
   const parts = getPartNumbers(product);
+  const desc = {
+    short_description: simpleHtmlToText(product.short_description),
+    description: simpleHtmlToText(product.description),
+  };
   const fitments = fitmentsFromProduct(product);
   const isVariable = product.type === "variable";
   const updateAction = updateProductAction.bind(null, product.id);
@@ -249,6 +254,34 @@ export default async function ProductDetailPage({ params, searchParams }) {
                 <div className="form-hint">注文が入ると自動で減ります（マイナス＝不足数）</div>
               </div>
             )}
+          </div>
+          <div style={{ marginTop: 16 }}>
+            <h3 className="card-title">商品説明</h3>
+            {[
+              { key: "short_description", label: "短い説明（商品名の下に表示）", rows: 3 },
+              { key: "description", label: "詳しい説明（商品ページの「説明」タブ）", rows: 10 },
+            ].map(({ key, label, rows }) => {
+              const isHtml = desc[key] === null;
+              return (
+                <div key={key} className="form-field" style={{ marginBottom: 12 }}>
+                  <label>{label}</label>
+                  <input type="hidden" name={`${key}_mode`} value={isHtml ? "html" : "text"} />
+                  <textarea
+                    name={key}
+                    className="input"
+                    rows={rows}
+                    defaultValue={isHtml ? product[key] : desc[key]}
+                    style={isHtml ? { fontFamily: "monospace", fontSize: 12 } : undefined}
+                    placeholder={key === "description" ? "商品の詳細、適合の注意、取付時の注意など（改行はそのまま反映されます）" : "適合車種・品番などの要点"}
+                  />
+                  <div className="form-hint">
+                    {isHtml
+                      ? "WordPress で表やリストを使って書かれているため、HTMLのまま表示しています。タグを消さないように編集するか、WordPress の商品編集画面で直してください。"
+                      : "改行はそのまま反映されます。空行で段落が分かれます。"}
+                  </div>
+                </div>
+              );
+            })}
           </div>
           <div style={{ marginTop: 16 }}>
             <h3 className="card-title">梱包の寸法・重さ（任意）</h3>
@@ -434,7 +467,7 @@ export default async function ProductDetailPage({ params, searchParams }) {
           <dd>{product.total_sales ?? 0}個</dd>
         </dl>
         <p className="form-hint" style={{ marginTop: 12 }}>
-          商品説明・画像・カテゴリーの変更は、WordPress の管理画面で行ってください。
+          画像・カテゴリーの変更は、WordPress の管理画面で行ってください。
         </p>
       </div>
     </>
