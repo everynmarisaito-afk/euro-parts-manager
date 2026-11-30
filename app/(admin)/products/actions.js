@@ -133,6 +133,22 @@ export async function updateProductAction(productId, formData) {
   if (formData.has("shipping_class")) {
     fields.shipping_class = shippingClassFrom(formData);
   }
+  // 商品画像（既存は id、新しく追加した画像は自分たちのストレージのURL）
+  if (formData.has("has_images")) {
+    const supabaseHost = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).host;
+    const imgs = [];
+    for (const v of formData.getAll("image_urls").map(String)) {
+      const m = v.match(/^id:(\d+)$/);
+      if (m) {
+        imgs.push({ id: Number(m[1]) });
+        continue;
+      }
+      try {
+        if (new URL(v).host === supabaseHost) imgs.push({ src: v });
+      } catch {}
+    }
+    fields.images = imgs.slice(0, 12);
+  }
   // 商品説明（mode=text は改行テキスト、mode=html はHTMLのまま）
   for (const key of ["short_description", "description"]) {
     if (formData.has(key)) {

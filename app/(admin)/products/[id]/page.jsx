@@ -3,6 +3,7 @@ import { getProduct, listVariations, listShippingClasses } from "../../../../lib
 import { getVehicleMaster, fitmentsFromProduct } from "../../../../lib/fitment";
 import FitmentEditor from "../components/FitmentEditor";
 import PackageFields from "../components/PackageFields";
+import ImageUploader from "../components/ImageUploader";
 import {
   PRODUCT_STATUSES,
   productStatusInfo,
@@ -256,6 +257,17 @@ export default async function ProductDetailPage({ params, searchParams }) {
             )}
           </div>
           <div style={{ marginTop: 16 }}>
+            <h3 className="card-title">商品画像</h3>
+            <input type="hidden" name="has_images" value="1" />
+            <ImageUploader
+              initial={(product.images || []).map((im) => ({
+                id: im.id,
+                url: im.thumbnail || im.src,
+                name: im.alt || im.name || "",
+              }))}
+            />
+          </div>
+          <div style={{ marginTop: 16 }}>
             <h3 className="card-title">商品説明</h3>
             {[
               { key: "short_description", label: "短い説明（商品名の下に表示）", rows: 3 },
@@ -467,7 +479,7 @@ export default async function ProductDetailPage({ params, searchParams }) {
           <dd>{product.total_sales ?? 0}個</dd>
         </dl>
         <p className="form-hint" style={{ marginTop: 12 }}>
-          画像・カテゴリーの変更は、WordPress の管理画面で行ってください。
+          カテゴリーの変更は、WordPress の管理画面で行ってください。
         </p>
       </div>
     </>

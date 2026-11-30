@@ -5,7 +5,7 @@ import FitmentEditor from "../components/FitmentEditor";
 import PackageFields from "../components/PackageFields";
 import { PRODUCT_STATUSES } from "../../../../lib/format";
 import { createProductAction } from "../actions";
-import ImageUploader from "./ImageUploader";
+import ImageUploader from "../components/ImageUploader";
 import SubmitButton from "./SubmitButton";
 
 export const dynamic = "force-dynamic";

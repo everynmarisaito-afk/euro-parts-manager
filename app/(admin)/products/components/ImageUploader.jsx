@@ -7,9 +7,10 @@ const MAX_SIZE = 10 * 1024 * 1024;
 const MAX_FILES = 8;
 
 // 画像をSupabase Storageにアップロードし、そのURLをフォームに入れる。
-// 商品登録時にWooCommerceがURLから画像を取り込む。
-export default function ImageUploader({ name = "image_urls" }) {
-  const [images, setImages] = useState([]);
+// 商品登録・更新時にWooCommerceがURLから画像を取り込む。
+// initial：今の商品画像 [{ id, url, name }]。フォームには既存は "id:123"、新しい画像はURLで入る
+export default function ImageUploader({ name = "image_urls", initial = [] }) {
+  const [images, setImages] = useState(initial);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
 
@@ -64,7 +65,7 @@ export default function ImageUploader({ name = "image_urls" }) {
     <div>
       <div className="uploader-grid">
         {images.map((img, i) => (
-          <div key={img.url} className="uploader-item">
+          <div key={img.id ? `id:${img.id}` : img.url} className="uploader-item">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={img.url} alt={img.name} />
             {i === 0 && <span className="uploader-main">メイン</span>}
@@ -78,7 +79,7 @@ export default function ImageUploader({ name = "image_urls" }) {
                 削除
               </button>
             </div>
-            <input type="hidden" name={name} value={img.url} />
+            <input type="hidden" name={name} value={img.id ? `id:${img.id}` : img.url} />
           </div>
         ))}
         {images.length < MAX_FILES && (
